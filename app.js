@@ -6,10 +6,21 @@ const PIN = '1234';
 // ── Estado ──
 let livroAtual = null;
 let deferredPrompt;
+let _listaAtual = LIVROS;
 
 // ── Utilitários ──
 function thumb(id) {
   return `https://drive.google.com/thumbnail?id=${id}&sz=w300-h400`;
+}
+
+function urlLeitura(livro) {
+  const id = livro.epub || livro.id;
+  return `https://drive.google.com/file/d/${id}/preview`;
+}
+
+function urlExterno(livro) {
+  const id = livro.epub || livro.id;
+  return `https://drive.google.com/file/d/${id}/view`;
 }
 
 // ── PIN ──
@@ -18,14 +29,16 @@ let pinAtual = '';
 function addPin(n) {
   if (pinAtual.length >= 4) return;
   pinAtual += n;
-  for (let i = 0; i < 4; i++) {
-    document.getElementById('d' + i).classList.toggle('filled', i < pinAtual.length);
-  }
-  if (pinAtual.length === 4) setTimeout(verificarPin, 150);
+  atualizarDots();
+  if (pinAtual.length === 4) setTimeout(verificarPin, 160);
 }
 
 function delPin() {
   pinAtual = pinAtual.slice(0, -1);
+  atualizarDots();
+}
+
+function atualizarDots() {
   for (let i = 0; i < 4; i++) {
     document.getElementById('d' + i).classList.toggle('filled', i < pinAtual.length);
   }
@@ -33,15 +46,23 @@ function delPin() {
 
 function verificarPin() {
   if (pinAtual === PIN) {
-    document.getElementById('pin-screen').style.display = 'none';
-    document.getElementById('app').style.display = 'block';
+    const pinScreen = document.getElementById('pin-screen');
+    pinScreen.classList.add('fade-out');
+    setTimeout(() => {
+      pinScreen.style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+    }, 400);
     sessionStorage.setItem('auth', '1');
     renderizar(LIVROS);
   } else {
-    document.getElementById('pin-error').textContent = 'PIN incorreto. Tente novamente.';
+    const errEl = document.getElementById('pin-error');
+    errEl.textContent = 'PIN incorreto. Tente novamente.';
+    errEl.style.animation = 'none';
+    errEl.offsetHeight; // reflow
+    errEl.style.animation = '';
     pinAtual = '';
-    for (let i = 0; i < 4; i++) document.getElementById('d' + i).classList.remove('filled');
-    setTimeout(() => document.getElementById('pin-error').textContent = '', 2000);
+    atualizarDots();
+    setTimeout(() => errEl.textContent = '', 2200);
   }
 }
 
@@ -54,58 +75,92 @@ if (sessionStorage.getItem('auth')) {
 
 // ── Biblioteca ──
 function renderizar(lista) {
+  _listaAtual = lista;
   const grid = document.getElementById('grid');
   document.getElementById('contador').textContent =
     lista.length + ' livro' + (lista.length !== 1 ? 's' : '');
 
   if (!lista.length) {
-    grid.innerHTML = '<div class="nenhum">Nenhum livro encontrado</div>';
+    grid.innerHTML = '<div class="nenhum">📭<br><br>Nenhum livro encontrado</div>';
     return;
   }
 
-  grid.innerHTML = lista.map((l, i) => `
-    <div class="livro" onclick="abrirLivro(${i})">
-      ${l.epub ? '<span class="badge-epub">EPUB</span>' : ''}
-      <img class="livro-capa" src="${thumb(l.epub || l.id)}" alt=""
-        loading="lazy"
-        onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-      <div class="livro-capa-placeholder">📖</div>
-      <div class="livro-info"><div class="livro-titulo">${l.t}</div></div>
-    </div>
-  `).join('');
-
-  window._listaAtual = lista;
+  grid.innerHTML = lista.map((l, i) => {
+    const capaId = l.epub || l.id;
+    return `
+      <div class="livro" id="livro-${i}" onclick="abrirLivro(${i})" role="button" tabindex="0">
+        ${l.epub ? '<span class="badge-epub">EPUB</span>' : ''}
+        <div class="livro-capa-wrap">
+          <img class="livro-capa" src="${thumb(capaId)}" alt="${l.t}" loading="lazy"
+            onerror="this.style.display='none';this.parentElement.querySelector('.livro-capa-placeholder').style.display='flex'">
+          <div class="livro-capa-placeholder">📖</div>
+          <div class="livro-overlay"><span>Ler agora</span></div>
+        </div>
+        <div class="livro-info">
+          <div class="livro-titulo">${l.t}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 function filtrar() {
-  const q = document.getElementById('busca').value.toLowerCase();
+  const q = document.getElementById('busca').value.toLowerCase().trim();
   renderizar(q ? LIVROS.filter(l => l.t.toLowerCase().includes(q)) : LIVROS);
 }
 
 // ── Modal Leitor ──
 function abrirLivro(idx) {
-  const l = (window._listaAtual || LIVROS)[idx];
+  const l = _listaAtual[idx];
   livroAtual = l;
-  const idLeitura = l.epub || l.id;
+
+  // Preenche o modal
   document.getElementById('modal-titulo').textContent = l.t;
-  document.getElementById('modal-frame').src =
-    `https://drive.google.com/file/d/${idLeitura}/preview`;
-  document.getElementById('modal').classList.add('open');
+  document.getElementById('loading-title').textContent = l.t;
+  document.getElementById('modal-tipo').textContent = l.epub ? '📗 EPUB' : '📄 PDF via Google Drive';
+
+  // Reseta o iframe e o loading
+  const frame = document.getElementById('modal-frame');
+  const loading = document.getElementById('reader-loading');
+  frame.classList.remove('loaded');
+  loading.classList.remove('hidden');
+  frame.src = urlLeitura(l);
+
+  // Abre overlay
+  const overlay = document.getElementById('modal-overlay');
+  overlay.style.display = 'flex';
+  requestAnimationFrame(() => overlay.classList.add('open'));
   document.body.style.overflow = 'hidden';
 }
 
+function frameCarregado() {
+  const frame = document.getElementById('modal-frame');
+  const loading = document.getElementById('reader-loading');
+  frame.classList.add('loaded');
+  loading.classList.add('hidden');
+}
+
 function fecharModal() {
-  document.getElementById('modal').classList.remove('open');
-  document.getElementById('modal-frame').src = '';
+  const overlay = document.getElementById('modal-overlay');
+  overlay.classList.remove('open');
+  setTimeout(() => {
+    overlay.style.display = 'none';
+    document.getElementById('modal-frame').src = '';
+    document.getElementById('modal-frame').classList.remove('loaded');
+  }, 300);
   document.body.style.overflow = '';
   livroAtual = null;
 }
 
 function abrirExterno() {
   if (!livroAtual) return;
-  const id = livroAtual.epub || livroAtual.id;
-  window.open(`https://drive.google.com/file/d/${id}/view`, '_blank');
+  window.open(urlExterno(livroAtual), '_blank');
 }
+
+// Fechar com ESC
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && livroAtual) fecharModal();
+});
 
 // ── PWA Install ──
 window.addEventListener('beforeinstallprompt', e => {

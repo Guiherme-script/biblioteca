@@ -3,126 +3,384 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<meta name="theme-color" content="#0f0f1a">
+<meta name="theme-color" content="#0a0a14">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Minha Biblioteca">
+<meta name="description" content="Biblioteca pessoal de livros com leitura inline via Google Drive">
 <title>📚 Minha Biblioteca</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f0f1a; color: #eee; min-height: 100vh; overflow-x: hidden; }
+  :root {
+    --bg:        #0a0a14;
+    --surface:   #12121f;
+    --surface2:  #1a1a2e;
+    --surface3:  #22223a;
+    --accent:    #e94560;
+    --accent2:   #ff6b6b;
+    --text:      #f0f0f5;
+    --text2:     #9999bb;
+    --text3:     #55556a;
+    --green:     #4caf50;
+    --radius:    14px;
+    --shadow:    0 8px 32px rgba(0,0,0,.5);
+  }
 
-/* ── PIN SCREEN ── */
-#pin-screen {
-  position: fixed; inset: 0; background: #0f0f1a;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  z-index: 200; padding: 20px;
-}
-#pin-screen h1 { font-size: 2.5em; margin-bottom: 8px; }
-#pin-screen p { color: #888; margin-bottom: 40px; font-size: .95em; text-align: center; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
-.pin-dots { display: flex; gap: 16px; margin-bottom: 32px; }
-.pin-dot {
-  width: 18px; height: 18px; border-radius: 50%;
-  border: 2px solid #e94560; background: transparent; transition: .2s;
-}
-.pin-dot.filled { background: #e94560; }
+  body {
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
 
-.pin-pad { display: grid; grid-template-columns: repeat(3, 80px); gap: 12px; }
-.pin-btn {
-  width: 80px; height: 80px; border-radius: 50%;
-  background: #1a1a2e; border: 1px solid #333;
-  color: #fff; font-size: 1.4em; font-weight: 500;
-  cursor: pointer; transition: .15s;
-  display: flex; align-items: center; justify-content: center;
-  user-select: none;
-}
-.pin-btn:active { background: #e94560; transform: scale(.93); }
-.pin-error { color: #e94560; margin-top: 16px; font-size: .9em; height: 20px; }
+  /* ══════════════════════════════
+     PIN SCREEN
+  ══════════════════════════════ */
+  #pin-screen {
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, #1a0a2e 0%, var(--bg) 70%);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 200; padding: 20px;
+    transition: opacity .4s ease;
+  }
+  #pin-screen.fade-out { opacity: 0; pointer-events: none; }
 
-/* ── HEADER ── */
-header {
-  background: linear-gradient(180deg, #16213e 0%, #0f0f1a 100%);
-  padding: 20px 16px 12px;
-  position: sticky; top: 0; z-index: 10;
-  box-shadow: 0 2px 20px rgba(0,0,0,.6);
-}
-.header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-header h1 { font-size: 1.5em; color: #e94560; letter-spacing: 1px; }
+  .pin-logo {
+    font-size: 3.5em;
+    margin-bottom: 10px;
+    filter: drop-shadow(0 0 20px rgba(233,69,96,.4));
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%,100% { transform: translateY(0); }
+    50%      { transform: translateY(-8px); }
+  }
 
-#btn-instalar {
-  background: #e94560; color: #fff; border: none;
-  padding: 6px 14px; border-radius: 16px; font-size: .8em;
-  cursor: pointer; display: none; white-space: nowrap;
-}
+  #pin-screen h1 {
+    font-size: 1.6em; font-weight: 700;
+    background: linear-gradient(135deg, #fff, #aab);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 6px;
+  }
+  #pin-screen p { color: var(--text2); margin-bottom: 40px; font-size: .9em; text-align: center; }
 
-#busca {
-  width: 100%; padding: 10px 16px; border-radius: 24px;
-  border: 1.5px solid #333; background: #1a1a2e;
-  color: #fff; font-size: 1em; outline: none;
-}
-#busca:focus { border-color: #e94560; }
-#busca::placeholder { color: #666; }
+  .pin-dots { display: flex; gap: 16px; margin-bottom: 36px; }
+  .pin-dot {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid var(--accent);
+    background: transparent;
+    transition: background .15s, transform .15s, box-shadow .15s;
+  }
+  .pin-dot.filled {
+    background: var(--accent);
+    box-shadow: 0 0 12px rgba(233,69,96,.6);
+    transform: scale(1.15);
+  }
 
-/* ── CONTADOR ── */
-.top-bar { padding: 10px 16px 2px; }
-.contador { font-size: .8em; color: #666; }
+  .pin-pad { display: grid; grid-template-columns: repeat(3, 76px); gap: 12px; }
+  .pin-btn {
+    width: 76px; height: 76px; border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid rgba(255,255,255,.08);
+    color: var(--text); font-size: 1.4em; font-weight: 500;
+    cursor: pointer;
+    transition: background .12s, transform .12s, box-shadow .12s;
+    display: flex; align-items: center; justify-content: center;
+    user-select: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,.3);
+  }
+  .pin-btn:hover { background: var(--surface3); box-shadow: 0 4px 16px rgba(0,0,0,.4); }
+  .pin-btn:active { background: var(--accent); transform: scale(.9); box-shadow: 0 0 20px rgba(233,69,96,.4); }
+  .pin-error { color: var(--accent); margin-top: 18px; font-size: .85em; height: 20px; text-align: center; animation: shake .3s ease; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25%      { transform: translateX(-6px); }
+    75%      { transform: translateX(6px); }
+  }
 
-/* ── GRID ── */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 14px; padding: 12px 16px 80px;
-}
-.livro {
-  background: #16213e; border-radius: 10px; overflow: hidden;
-  cursor: pointer; transition: transform .15s; position: relative;
-}
-.livro:active { transform: scale(.96); }
-.livro-capa { width: 100%; height: 190px; object-fit: cover; display: block; background: #1a1a2e; }
-.livro-capa-placeholder {
-  width: 100%; height: 190px;
-  background: linear-gradient(135deg, #16213e, #1a1a2e);
-  display: none; align-items: center; justify-content: center;
-  font-size: 2.5em; color: #333;
-}
-.livro-info { padding: 8px 10px 10px; }
-.livro-titulo {
-  font-size: .75em; line-height: 1.35; color: #ccc;
-  display: -webkit-box; -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical; overflow: hidden;
-}
-.badge-epub {
-  position: absolute; top: 6px; right: 6px;
-  background: #4caf50; color: #fff;
-  font-size: .6em; padding: 2px 6px; border-radius: 8px; font-weight: 600;
-}
-.nenhum { text-align: center; color: #444; padding: 60px 20px; grid-column: 1/-1; font-size: 1em; }
+  /* ══════════════════════════════
+     HEADER
+  ══════════════════════════════ */
+  header {
+    background: linear-gradient(180deg, rgba(18,18,31,.98) 0%, rgba(10,10,20,.95) 100%);
+    padding: 18px 20px 14px;
+    position: sticky; top: 0; z-index: 10;
+    box-shadow: 0 1px 0 rgba(255,255,255,.05), 0 4px 24px rgba(0,0,0,.4);
+    backdrop-filter: blur(12px);
+  }
+  .header-top {
+    display: flex; align-items: center;
+    justify-content: space-between; margin-bottom: 14px;
+  }
+  .header-brand {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .header-brand .logo { font-size: 1.5em; }
+  header h1 {
+    font-size: 1.3em; font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: .5px;
+  }
 
-/* ── MODAL LEITOR ── */
-#modal { position: fixed; inset: 0; background: #000; z-index: 100; display: none; flex-direction: column; }
-#modal.open { display: flex; }
-.modal-bar {
-  display: flex; align-items: center; gap: 12px;
-  padding: 10px 14px; background: #0f0f1a; flex-shrink: 0; min-height: 52px;
-}
-.modal-bar button {
-  background: #1a1a2e; border: 1px solid #333; color: #eee;
-  padding: 6px 14px; border-radius: 20px; cursor: pointer;
-  font-size: .85em; white-space: nowrap;
-}
-.modal-bar button:active { background: #e94560; }
-.modal-titulo { flex: 1; font-size: .85em; color: #aaa; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#modal-frame { flex: 1; width: 100%; border: none; background: #fff; }
+  #btn-instalar {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; border: none;
+    padding: 7px 16px; border-radius: 20px; font-size: .78em; font-weight: 600;
+    cursor: pointer; display: none; white-space: nowrap;
+    box-shadow: 0 4px 16px rgba(233,69,96,.3);
+    transition: transform .15s, box-shadow .15s;
+  }
+  #btn-instalar:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(233,69,96,.4); }
+
+  .search-wrap { position: relative; }
+  .search-icon {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    color: var(--text3); font-size: .95em; pointer-events: none;
+  }
+  #busca {
+    width: 100%; padding: 11px 16px 11px 40px;
+    border-radius: 28px;
+    border: 1.5px solid rgba(255,255,255,.08);
+    background: var(--surface2);
+    color: var(--text); font-size: .95em; font-family: inherit;
+    outline: none; transition: border-color .2s, box-shadow .2s;
+  }
+  #busca:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(233,69,96,.15); }
+  #busca::placeholder { color: var(--text3); }
+
+  /* ══════════════════════════════
+     TOP BAR / CONTADOR
+  ══════════════════════════════ */
+  .top-bar { padding: 12px 20px 4px; display: flex; align-items: center; gap: 8px; }
+  .contador {
+    font-size: .78em; font-weight: 500; color: var(--text3);
+    background: var(--surface2);
+    padding: 4px 12px; border-radius: 20px;
+    border: 1px solid rgba(255,255,255,.06);
+  }
+
+  /* ══════════════════════════════
+     GRID DE LIVROS
+  ══════════════════════════════ */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+    gap: 16px; padding: 12px 20px 100px;
+  }
+
+  .livro {
+    background: var(--surface);
+    border-radius: var(--radius);
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform .2s cubic-bezier(.34,1.56,.64,1), box-shadow .2s;
+    position: relative;
+    border: 1px solid rgba(255,255,255,.05);
+    box-shadow: 0 4px 16px rgba(0,0,0,.3);
+  }
+  .livro:hover {
+    transform: translateY(-6px) scale(1.02);
+    box-shadow: 0 16px 40px rgba(0,0,0,.5), 0 0 0 1px rgba(233,69,96,.2);
+  }
+  .livro:active { transform: scale(.97); }
+
+  .livro-capa-wrap { position: relative; width: 100%; height: 200px; overflow: hidden; }
+  .livro-capa {
+    width: 100%; height: 100%; object-fit: cover;
+    display: block; background: var(--surface2);
+    transition: transform .3s ease;
+  }
+  .livro:hover .livro-capa { transform: scale(1.04); }
+
+  .livro-capa-placeholder {
+    width: 100%; height: 200px;
+    background: linear-gradient(135deg, var(--surface2), var(--surface3));
+    display: none; align-items: center; justify-content: center;
+    font-size: 3em; color: var(--text3);
+  }
+
+  .livro-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(10,10,20,.9) 0%, transparent 50%);
+    opacity: 0; transition: opacity .25s;
+    display: flex; align-items: flex-end; justify-content: center;
+    padding-bottom: 12px;
+  }
+  .livro:hover .livro-overlay { opacity: 1; }
+  .livro-overlay span {
+    font-size: .72em; font-weight: 600;
+    color: #fff; background: var(--accent);
+    padding: 4px 14px; border-radius: 20px;
+    letter-spacing: .5px;
+  }
+
+  .livro-info { padding: 10px 12px 12px; }
+  .livro-titulo {
+    font-size: .72em; line-height: 1.4; color: var(--text2); font-weight: 400;
+    display: -webkit-box; -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical; overflow: hidden;
+  }
+
+  .badge-epub {
+    position: absolute; top: 8px; right: 8px;
+    background: var(--green);
+    color: #fff; font-size: .58em; padding: 3px 8px;
+    border-radius: 8px; font-weight: 700; letter-spacing: .5px;
+    box-shadow: 0 2px 8px rgba(76,175,80,.4);
+  }
+
+  .nenhum {
+    text-align: center; color: var(--text3);
+    padding: 80px 20px; grid-column: 1/-1;
+    font-size: .95em; line-height: 1.8;
+  }
+
+  /* ══════════════════════════════
+     MODAL LEITOR
+  ══════════════════════════════ */
+  #modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.85);
+    z-index: 100;
+    display: none; align-items: center; justify-content: center;
+    backdrop-filter: blur(4px);
+    opacity: 0; transition: opacity .3s ease;
+  }
+  #modal-overlay.open {
+    display: flex; opacity: 1;
+  }
+
+  #modal {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    background: var(--bg);
+    transform: translateY(20px); opacity: 0;
+    transition: transform .35s cubic-bezier(.34,1.56,.64,1), opacity .3s;
+  }
+  #modal-overlay.open #modal {
+    transform: translateY(0); opacity: 1;
+  }
+
+  /* Barra superior do modal */
+  .modal-bar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid rgba(255,255,255,.07);
+    flex-shrink: 0;
+    box-shadow: 0 2px 12px rgba(0,0,0,.3);
+  }
+  .modal-btn {
+    background: var(--surface2);
+    border: 1px solid rgba(255,255,255,.08);
+    color: var(--text);
+    padding: 8px 16px; border-radius: 20px;
+    cursor: pointer; font-size: .82em; font-weight: 500;
+    font-family: inherit;
+    white-space: nowrap;
+    transition: background .15s, color .15s, transform .12s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .modal-btn:hover { background: var(--surface3); transform: translateY(-1px); }
+  .modal-btn.danger:hover { background: var(--accent); color: #fff; }
+  .modal-btn.primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-color: transparent;
+    box-shadow: 0 4px 16px rgba(233,69,96,.3);
+  }
+  .modal-btn.primary:hover { box-shadow: 0 6px 20px rgba(233,69,96,.4); }
+
+  .modal-titulo {
+    flex: 1; font-size: .85em; font-weight: 500;
+    color: var(--text2); overflow: hidden;
+    white-space: nowrap; text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  /* Área do leitor */
+  .modal-reader {
+    flex: 1; position: relative; overflow: hidden;
+    background: #1a1a1a;
+  }
+
+  #modal-frame {
+    width: 100%; height: 100%; border: none;
+    position: absolute; inset: 0;
+    opacity: 0; transition: opacity .4s ease;
+  }
+  #modal-frame.loaded { opacity: 1; }
+
+  /* Loading spinner */
+  .reader-loading {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: var(--surface);
+    z-index: 5; transition: opacity .3s;
+  }
+  .reader-loading.hidden { opacity: 0; pointer-events: none; }
+
+  .spinner {
+    width: 44px; height: 44px;
+    border: 3px solid rgba(233,69,96,.2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+    margin-bottom: 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .reader-loading p { color: var(--text2); font-size: .88em; font-weight: 400; }
+  .reader-loading .loading-title {
+    font-weight: 600; font-size: .95em; color: var(--text);
+    margin-bottom: 4px; text-align: center;
+    max-width: 260px;
+  }
+
+  /* Barra inferior do modal */
+  .modal-footer {
+    background: var(--surface);
+    border-top: 1px solid rgba(255,255,255,.07);
+    padding: 8px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .modal-footer-info { font-size: .75em; color: var(--text3); }
+  .modal-footer-actions { display: flex; gap: 8px; }
+  .icon-btn {
+    background: transparent; border: none;
+    color: var(--text2); cursor: pointer;
+    padding: 6px; border-radius: 8px;
+    font-size: 1.1em; transition: color .15s, background .15s;
+  }
+  .icon-btn:hover { color: var(--text); background: var(--surface2); }
+
+  /* ══════════════════════════════
+     RESPONSIVO
+  ══════════════════════════════ */
+  @media (max-width: 480px) {
+    .grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 12px; padding: 10px 12px 80px; }
+    header { padding: 14px 14px 12px; }
+    .modal-bar { padding: 10px 12px; gap: 8px; }
+    .modal-btn { padding: 7px 12px; font-size: .78em; }
+  }
 </style>
 </head>
 <body>
 
-<!-- TELA DE PIN -->
+<!-- ╔══════════════════════════╗ -->
+<!-- ║       PIN SCREEN         ║ -->
+<!-- ╚══════════════════════════╝ -->
 <div id="pin-screen">
-  <h1>📚</h1>
-  <p>Digite o PIN para acessar<br>sua biblioteca</p>
+  <div class="pin-logo">📚</div>
+  <h1>Minha Biblioteca</h1>
+  <p>Digite o PIN para acessar</p>
   <div class="pin-dots">
     <div class="pin-dot" id="d0"></div>
     <div class="pin-dot" id="d1"></div>
@@ -130,44 +388,79 @@ header h1 { font-size: 1.5em; color: #e94560; letter-spacing: 1px; }
     <div class="pin-dot" id="d3"></div>
   </div>
   <div class="pin-pad">
-    <button class="pin-btn" onclick="addPin('1')">1</button>
-    <button class="pin-btn" onclick="addPin('2')">2</button>
-    <button class="pin-btn" onclick="addPin('3')">3</button>
-    <button class="pin-btn" onclick="addPin('4')">4</button>
-    <button class="pin-btn" onclick="addPin('5')">5</button>
-    <button class="pin-btn" onclick="addPin('6')">6</button>
-    <button class="pin-btn" onclick="addPin('7')">7</button>
-    <button class="pin-btn" onclick="addPin('8')">8</button>
-    <button class="pin-btn" onclick="addPin('9')">9</button>
+    <button class="pin-btn" id="pb1" onclick="addPin('1')">1</button>
+    <button class="pin-btn" id="pb2" onclick="addPin('2')">2</button>
+    <button class="pin-btn" id="pb3" onclick="addPin('3')">3</button>
+    <button class="pin-btn" id="pb4" onclick="addPin('4')">4</button>
+    <button class="pin-btn" id="pb5" onclick="addPin('5')">5</button>
+    <button class="pin-btn" id="pb6" onclick="addPin('6')">6</button>
+    <button class="pin-btn" id="pb7" onclick="addPin('7')">7</button>
+    <button class="pin-btn" id="pb8" onclick="addPin('8')">8</button>
+    <button class="pin-btn" id="pb9" onclick="addPin('9')">9</button>
     <div></div>
-    <button class="pin-btn" onclick="addPin('0')">0</button>
-    <button class="pin-btn" onclick="delPin()">⌫</button>
+    <button class="pin-btn" id="pb0" onclick="addPin('0')">0</button>
+    <button class="pin-btn" id="pbdel" onclick="delPin()">⌫</button>
   </div>
   <div class="pin-error" id="pin-error"></div>
 </div>
 
-<!-- BIBLIOTECA -->
+<!-- ╔══════════════════════════╗ -->
+<!-- ║        BIBLIOTECA        ║ -->
+<!-- ╚══════════════════════════╝ -->
 <div id="app" style="display:none">
   <header>
     <div class="header-top">
-      <h1>📚 Minha Biblioteca</h1>
-      <button id="btn-instalar" onclick="instalar()">+ Instalar</button>
+      <div class="header-brand">
+        <span class="logo">📚</span>
+        <h1>Minha Biblioteca</h1>
+      </div>
+      <button id="btn-instalar" onclick="instalar()">⊕ Instalar</button>
     </div>
-    <input type="search" id="busca" placeholder="🔍 Buscar livro..."
-           oninput="filtrar()" autocomplete="off">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="search" id="busca" placeholder="Buscar livro..."
+             oninput="filtrar()" autocomplete="off">
+    </div>
   </header>
-  <div class="top-bar"><span class="contador" id="contador"></span></div>
+  <div class="top-bar">
+    <span class="contador" id="contador"></span>
+  </div>
   <div class="grid" id="grid"></div>
 </div>
 
-<!-- MODAL LEITOR -->
-<div id="modal">
-  <div class="modal-bar">
-    <button onclick="fecharModal()">✕ Fechar</button>
-    <span class="modal-titulo" id="modal-titulo"></span>
-    <button onclick="abrirExterno()">↗ Abrir</button>
+<!-- ╔══════════════════════════╗ -->
+<!-- ║     MODAL LEITOR         ║ -->
+<!-- ╚══════════════════════════╝ -->
+<div id="modal-overlay">
+  <div id="modal">
+    <!-- Barra superior -->
+    <div class="modal-bar">
+      <button class="modal-btn danger" id="btn-fechar" onclick="fecharModal()">✕ Fechar</button>
+      <span class="modal-titulo" id="modal-titulo"></span>
+      <button class="modal-btn primary" id="btn-externo" onclick="abrirExterno()">↗ Abrir</button>
+    </div>
+
+    <!-- Área do leitor -->
+    <div class="modal-reader">
+      <!-- Loading -->
+      <div class="reader-loading" id="reader-loading">
+        <div class="spinner"></div>
+        <div class="loading-title" id="loading-title"></div>
+        <p>Carregando livro...</p>
+      </div>
+      <!-- iframe -->
+      <iframe id="modal-frame" allowfullscreen
+              onload="frameCarregado()"></iframe>
+    </div>
+
+    <!-- Barra inferior -->
+    <div class="modal-footer">
+      <span class="modal-footer-info" id="modal-tipo"></span>
+      <div class="modal-footer-actions">
+        <button class="icon-btn" title="Abrir em nova aba" onclick="abrirExterno()">🔗</button>
+      </div>
+    </div>
   </div>
-  <iframe id="modal-frame" allowfullscreen></iframe>
 </div>
 
 <!-- DADOS DOS LIVROS -->
